@@ -1,0 +1,9 @@
+{
+  "name": "출동! 부릉봇 구조대",
+  "short_name": "부릉봇",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#1b2a5e",
+  "theme_color": "#1b2a5e",
+  "icons": [{ "src": "assets/img/robot_police.webp", "sizes": "any", "type": "image/webp" }]
+}

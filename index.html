@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b2a5e">
+<meta name="mobile-web-app-capable" content="yes">
+<title>출동! 부릉봇 구조대</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/img/robot_police.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section id="title" class="screen">
+  <h1><span>출동!</span>부릉봇 구조대</h1>
+  <button class="big" data-act="start">시작하기 ▶</button>
+</section>
+
+<section id="select" class="screen hidden">
+  <h2>누구랑 출동할까?</h2>
+  <div id="bots" class="cards"></div>
+</section>
+
+<section id="map" class="screen hidden">
+  <h2>어디로 갈까?</h2>
+  <div id="levels" class="cards"></div>
+  <button class="mid" data-act="select">로봇 바꾸기</button>
+</section>
+
+<div id="hud" class="hidden">
+  <button class="round" data-act="home" aria-label="지도로">🏠</button>
+  <div id="gauge"><i></i><b></b></div>
+</div>
+<button id="mute" class="round" data-act="mute" aria-label="소리">🔊</button>
+
+<button id="transform" class="big hidden" data-act="transform">⚡ 변신! ⚡</button>
+
+<div id="banner" class="hidden"></div>
+
+<button id="special" class="big hidden" data-act="quiz">★ 필살기 ★</button>
+
+<section id="quiz" class="hidden">
+  <p id="q-text"></p>
+  <div id="q-pic"></div>
+  <div id="q-answers"></div>
+</section>
+
+<section id="reward" class="screen hidden">
+  <h2 id="r-title"></h2>
+  <img id="r-img" alt="">
+  <p id="r-text"></p>
+  <div class="row">
+    <button class="mid" data-act="map">지도</button>
+    <button class="big" data-act="next">다음 ▶</button>
+  </div>
+</section>
+
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
