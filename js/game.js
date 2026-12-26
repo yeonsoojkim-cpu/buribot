@@ -8,7 +8,7 @@
   const SAVE = 'buribot.save';
 
   let W = 0, H = 0;
-  let save = { bot: BOTS[0].id, cleared: 0 };
+  let save = { bot: BOTS[0].id, cleared: 0, hardCleared: 0, hard: false };
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE)) || {}); } catch (e) {}
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) {} };
 
@@ -73,7 +73,7 @@
   function go(next) {
     mode = next;
     hush();
-    for (const id of ['title', 'select', 'map', 'hud', 'reward', 'transform', 'special', 'quiz', 'banner']) {
+    for (const id of ['title', 'select', 'map', 'hud', 'reward', 'transform', 'special', 'quiz', 'banner', 'pad']) {
       $(id).classList.toggle('hidden', !SHOW[next].includes(id));
     }
   }
@@ -100,19 +100,25 @@
 
   function showMap() {
     timers = []; parts = []; run = null; go('map'); S.music('title');
-    const open = Math.min(save.cleared, LEVELS.length - 1);
+    const cleared = save.hard ? save.hardCleared : save.cleared;
+    const reach = Math.max(cleared, save.cleared);   // 쉬움에서 깬 곳은 어려움도 열림
+    const open = Math.min(cleared, LEVELS.length - 1);
+    document.body.classList.toggle('hard', save.hard);
+    document.querySelectorAll('#modes button').forEach((m) => m.classList.toggle('on', (m.dataset.m === '1') === save.hard));
     $('levels').innerHTML = LEVELS.map((l, i) => {
-      const locked = i > save.cleared, done = i < save.cleared;
+      const locked = i > reach, done = i < cleared;
       return `<button class="card ${locked ? 'locked' : ''} ${i === open && !done ? 'current' : ''}" data-act="level" data-i="${i}">
         <div class="thumb" style="background-image:url(assets/img/bg_${l.bg}.webp)"><img src="assets/img/${done ? 'animal_' + l.animal : l.monster}.webp" alt=""></div>
-        <span>${locked ? '🔒 ' : ''}${l.name}</span>${done ? '<span class="badge">⭐</span>' : ''}</button>`;
+        <span>${locked ? '🔒 ' : ''}${l.name}</span>${done ? `<span class="badge">${save.hard ? '👑' : '⭐'}</span>` : ''}</button>`;
     }).join('');
     S.speak('어디로 갈까?');
   }
 
   /* ---------- 운전 ---------- */
   function startLevel(i) {
-    lv = Object.assign({ index: i }, LEVELS[i]);
+    lv = Object.assign({ index: i, hard: save.hard }, LEVELS[i]);
+    if (lv.hard) { lv.starGoal = window.HARD.starGoal[i]; lv.speed *= window.HARD.speed; }
+    document.body.classList.toggle('hard', lv.hard);
     timers = []; parts = [];
     run = { lane: 1, x: 1, stars: 0, items: [], decos: [], spawn: 1.2, deco: 0, dist: 0, spin: 0, ready: false };
     for (let k = 0; k < 6; k++) addDeco(k / 6);
@@ -140,10 +146,10 @@
 
   function spawnRow() {
     const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
-    run.items.push({ lane: lanes[0], y: -0.1, type: 'star' });
-    if (!run.ready && Math.random() < 0.55) {
-      run.items.push({ lane: lanes[1], y: -0.1, type: ['cone', 'rock', 'box'][(Math.random() * 3) | 0] });
-    }
+    const block = () => ['cone', 'rock', 'box'][(Math.random() * 3) | 0];
+    if (!lv.hard || Math.random() < 0.62) run.items.push({ lane: lanes[0], y: -0.1, type: 'star' });
+    if (!run.ready && Math.random() < (lv.hard ? 0.85 : 0.55)) run.items.push({ lane: lanes[1], y: -0.1, type: block() });
+    if (!run.ready && lv.hard && Math.random() < 0.4) run.items.push({ lane: lanes[2], y: -0.1, type: block() });
   }
 
   function updateDrive(dt) {
@@ -152,7 +158,7 @@
     run.x += (run.lane - run.x) * Math.min(1, dt * 12);
     run.spin = Math.max(0, run.spin - dt);
     run.spawn -= dt;
-    if (run.spawn <= 0) { spawnRow(); run.spawn = 0.85 / lv.speed; }
+    if (run.spawn <= 0) { spawnRow(); run.spawn = (lv.hard ? 1.1 : 0.85) / lv.speed; }
     run.deco -= dt * v;
     if (run.deco <= 0) { addDeco(-0.15); run.deco = 0.2; }
     run.decos.forEach((d) => { d.y += v * dt; });
@@ -161,7 +167,7 @@
     for (const it of run.items) {
       it.y += v * dt;
       if (it.done) continue;
-      const near = Math.abs(it.y * H - R.carY) < R.carH * 0.5 && Math.abs(it.lane - run.x) < 0.55;
+      const near = Math.abs(it.y * H - R.carY) < R.carH * (lv.hard && it.type !== 'star' ? 0.36 : 0.5) && Math.abs(it.lane - run.x) < 0.55;
       if (!near) continue;
       it.done = true;
       const x = R.cx(it.lane), y = it.y * H;
@@ -179,6 +185,11 @@
       } else if (!run.ready) {
         run.spin = 0.7; S.sfx('bump'); popText('쿵!', x, y);
         it.gone = true; burst(x, y, 14, ['#fff', '#ffcf6e']);
+        if (lv.hard && run.stars > 0) {
+          run.stars = Math.max(0, run.stars - 2);
+          popText('별 -2', x, y - 60, '#ff8d8d');
+          gauge(run.stars / lv.starGoal, `⭐ ${run.stars} / ${lv.starGoal}`);
+        }
       }
     }
     run.items = run.items.filter((it) => !it.gone && it.y < 1.2);
@@ -263,6 +274,12 @@
   let bt = null;
   function startBattle() {
     go('battle'); parts = [];
+    if (lv.hard) {
+      bt = hard.start(lv); $('pad').classList.remove('hidden');
+      gauge(1, `${lv.monsterName} 힘`); S.music('battle');
+      banner('빨간 곳은 피하고, 보스를 쫓아가 공격!', 3.2);
+      return;
+    }
     bt = { hp: lv.monsterHp, power: 0, shots: [], hurt: 0, punch: 0, quiz: false, won: false, end: 0 };
     hpGauge(); S.music('battle');
     banner(lv.battleLine, 3);
@@ -282,7 +299,7 @@
   }
 
   function attack() {
-    if (mode !== 'battle' || bt.quiz || bt.won) return;
+    if (mode !== 'battle' || bt.hard || bt.quiz || bt.won) return;
     if (t - bt.punch < 0.18) return;
     const A = arena();
     bt.punch = t; S.sfx('punch');
@@ -341,26 +358,34 @@
     $('quiz').classList.add('hidden');
     S.sfx('boost'); S.speak('정답! 필살기 발사!');
     hush();
+    if (bt.hard) { hard.special(); return; }
     bt.shots.push({ k: 0, dmg: 4, big: true });
   }
 
   function win() {
     bt.won = true; bt.end = t; bt.quiz = false; bt.shots = [];
-    ['special', 'quiz', 'banner'].forEach((id) => $(id).classList.add('hidden'));
+    ['special', 'quiz', 'banner', 'pad'].forEach((id) => $(id).classList.add('hidden'));
     S.music('win'); S.sfx('rescue');
-    save.cleared = Math.max(save.cleared, lv.index + 1); persist();
+    const key = lv.hard ? 'hardCleared' : 'cleared';
+    save[key] = Math.max(save[key], lv.index + 1); persist();
     later(1.4, () => {
       go('rescue'); S.speak(lv.outro);
     });
     later(4.6, showReward);
   }
 
-  function drawBattle() {
-    const A = arena(), bg = img('bg_' + lv.bg);
+  function background() {
+    const bg = img('bg_' + lv.bg);
     if (bg.complete && bg.naturalWidth) {
       const s = Math.max(W / bg.naturalWidth, H / bg.naturalHeight);
       g.drawImage(bg, (W - bg.naturalWidth * s) / 2, H - bg.naturalHeight * s, bg.naturalWidth * s, bg.naturalHeight * s);
     } else { g.fillStyle = '#5cc3ff'; g.fillRect(0, 0, W, H); }
+  }
+
+  function drawBattle() {
+    if (bt.hard && !bt.won) { hard.draw(); return; }
+    const A = arena();
+    background();
 
     const shadow = (x, y, w) => { g.fillStyle = '#0004'; g.beginPath(); g.ellipse(x, y, w, w * 0.18, 0, 0, 7); g.fill(); };
     const lunge = Math.max(0, 1 - (t - bt.punch) / 0.2);
@@ -397,6 +422,7 @@
   }
 
   function updateBattle(dt) {
+    if (bt.hard) { hard.update(dt); return; }
     for (const s of bt.shots) {
       s.k += dt * (s.big ? 2 : 4);
       if (s.k >= 1) { s.hit = true; damage(s.dmg); }
@@ -411,6 +437,7 @@
     $('r-title').textContent = last ? '🏆 최고의 구조대! 🏆' : '구조 성공! ⭐';
     $('r-img').src = `assets/img/animal_${lv.animal}.webp`;
     $('r-text').textContent = last ? '모든 친구를 구했어!' : `${lv.animalName} 친구 스티커 획득!`;
+    if (lv.hard) $('r-title').textContent = last ? '👑 전설의 구조대! 👑' : '어려움 성공! 👑';
     S.speak($('r-text').textContent);
   }
 
@@ -444,6 +471,7 @@
     quiz: openQuiz,
     answer: answerQuiz,
     mute: () => { S.setMuted(!S.muted); muteIcon(); },
+    mode: (b) => { save.hard = b.dataset.m === '1'; persist(); showMap(); S.speak(save.hard ? '어려움! 도전해 보자!' : '쉬움!'); },
   };
 
   document.addEventListener('click', (e) => {
@@ -477,6 +505,15 @@
     if (mode === 'drive' && e.key === 'ArrowRight') run.lane = Math.min(2, run.lane + 1);
     if (mode === 'battle' && e.key === ' ') attack();
   });
+  // 조작 버튼은 누르는 순간 반응
+  $('pad').addEventListener('pointerdown', (e) => {
+    const p = e.target.closest('[data-pad]');
+    if (!p) return;
+    e.preventDefault(); S.init();
+    if (mode === 'battle') hard.input(p.dataset.pad);
+  });
+  const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'shield', ' ': 'punch' };
+  document.addEventListener('keydown', (e) => { if (mode === 'battle' && bt.hard && KEYS[e.key]) hard.input(KEYS[e.key]); });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
   /* ---------- 루프 ---------- */
@@ -513,6 +550,12 @@
     step(dt); draw();
     requestAnimationFrame(loop);
   }
+
+  const hard = window.createHardBattle({
+    g, S, sprite, burst, popText, banner, title, gauge, background, win,
+    W: () => W, H: () => H, lv: () => lv, botId: () => save.bot, color: () => bot().color,
+    showSpecial: (on) => $('special').classList.toggle('hidden', !on),
+  });
 
   muteIcon();
   go('title');

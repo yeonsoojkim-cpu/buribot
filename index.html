@@ -25,6 +25,10 @@
 
 <section id="map" class="screen hidden">
   <h2>어디로 갈까?</h2>
+  <div id="modes">
+    <button class="mid" data-act="mode" data-m="0">🙂 쉬움</button>
+    <button class="mid" data-act="mode" data-m="1">🔥 어려움</button>
+  </div>
   <div id="levels" class="cards"></div>
   <button class="mid" data-act="select">로봇 바꾸기</button>
 </section>
@@ -38,6 +42,13 @@
 <button id="transform" class="big hidden" data-act="transform">⚡ 변신! ⚡</button>
 
 <div id="banner" class="hidden"></div>
+
+<div id="pad" class="hidden">
+  <button data-pad="left" aria-label="왼쪽">◀</button>
+  <button data-pad="shield">🛡<small>방패</small></button>
+  <button data-pad="punch">👊<small>공격</small></button>
+  <button data-pad="right" aria-label="오른쪽">▶</button>
+</div>
 
 <button id="special" class="big hidden" data-act="quiz">★ 필살기 ★</button>
 
@@ -59,6 +70,7 @@
 
 <script src="js/levels.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/hard.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

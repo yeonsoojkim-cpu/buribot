@@ -94,6 +94,58 @@ try {
     await tap('#reward [data-act=map]'); await shot(label + '-map-after');
     console.log(label, 'save', await js('localStorage.getItem("buribot.save")'));
   }
+
+  /* ---- 어려움 모드 ---- */
+  const bot = (useSpecial) => `(()=>{const b=__bb.bt; if(__bb.mode!=='battle'||b.won||b.quiz) return;
+    const tapPad=(k)=>document.querySelector('[data-pad='+k+']').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+    const bad=new Set(); b.attacks.forEach(a=>{ if(a.wave){ if(a.t>a.warn-0.25) tapPad('shield') } else a.lanes.forEach(l=>bad.add(l)) });
+    let want=Math.round(b.bx); if(bad.has(want)) want=[0,1,2].find(l=>!bad.has(l));
+    if(want<b.lane) tapPad('left'); else if(want>b.lane) tapPad('right');
+    tapPad('punch'); })()`;
+  for (const [label, w, h, levels] of [['open', 750, 832, 5], ['folded', 360, 840, 1]]) {
+    await size(w, h); await send('Page.reload'); await Bun.sleep(1200);
+    await js('localStorage.setItem("buribot.save", JSON.stringify({bot:"fire",cleared:5}))'); await send('Page.reload'); await Bun.sleep(1200);
+    await tap('[data-act=start]'); await tap('[data-id=police]'); await tap('[data-m="1"]');
+    await shot('hard-' + label + '-map'); await tap('[data-i="0"]');
+    for (let i = 0; i < levels; i++) {
+      await waitMode('drive');
+      let driveSec = 0;
+      for (let n = 0; n < 2000 && !(await js('__bb.run.ready')); n++) {
+        await js(`(()=>{const r=__bb.run; const H=innerHeight, cw=Math.min(innerWidth*0.9,H*0.66)/3, ch=Math.min(cw*1.45,H*0.2), cy=(H-ch*0.75-16)/H, m=ch*0.45/H;
+          const bad=new Set(r.items.filter(i=>!i.done&&i.type!=='star'&&i.y>cy-m-0.08&&i.y<cy+m).map(i=>i.lane));
+          const s=r.items.filter(i=>i.type==='star'&&!i.done&&i.y<cy+m).sort((a,b)=>b.y-a.y)[0]; let want=s?s.lane:r.lane; if(bad.has(want)) want=[1,0,2].find(l=>!bad.has(l))??want; r.lane=want; for(let i=0;i<4;i++)__bb.step(0.03)})()`);
+        driveSec += 0.12;
+      }
+      await tap('#transform'); await waitMode('battle');
+      let sec = 0, specials = 0;
+      if (i === 0) { // 필살기를 안 쓰면 이길 수 없어야 한다
+        for (let n = 0; n < 700; n++) { await js(bot() + ';__bb.step(0.03);__bb.step(0.03);__bb.step(0.03)'); }
+        const st = await js('({hp:__bb.bt.hp,max:__bb.bt.max,won:__bb.bt.won,shield:__bb.bt.shield})');
+        console.log(label, 'no-special 63s:', JSON.stringify(st));
+        if (st.won || !st.shield) throw new Error('boss should be shielded without special');
+        await shot(`hard-${label}-shield`);
+      }
+      for (let n = 0; n < 3000; n++) {
+        const st = await js('({won:__bb.bt.won,quiz:__bb.bt.quiz,power:__bb.bt.power,atk:__bb.bt.attacks.length,mode:__bb.mode})');
+        if (st.won || st.mode !== 'battle') break;
+        if (st.quiz) { await tap('#q-answers [data-ok="1"]'); specials++; }
+        else if (st.power >= 5) await tap('#special');
+        else { await js(bot() + ';__bb.step(0.03);__bb.step(0.03);__bb.step(0.03)'); sec += 0.09; if (n === 45 || (st.atk && n > 60 && n < 64)) await shot(`hard-${label}-fight${i}`); }
+      }
+      await waitMode('reward'); await shot(`hard-${label}-reward${i}`);
+      console.log(label, 'HARD level', i + 1, 'drive', driveSec.toFixed(0) + 's', 'boss', sec.toFixed(0) + 's', 'specials', specials);
+      if (i < levels - 1) await tap('[data-act=next]');
+    }
+    if (label === 'folded') { // 하트가 다 닳아도 게임이 계속되는지
+      await tap('[data-act=next]'); await waitMode('drive');
+      await js('__bb.run.stars=__bb.lv.starGoal-1'); for (let n = 0; n < 500 && !(await js('__bb.run.ready')); n++) await js('(()=>{const r=__bb.run;const s=r.items.find(i=>i.type==="star"&&!i.done);if(s)r.lane=s.lane;__bb.step(0.03)})()');
+      await tap('#transform'); await waitMode('battle');
+      await js('__bb.bt.hearts=1; for(let i=0;i<600&&!__bb.bt.down;i++)__bb.step(0.03)');
+      const st = await js('({down:__bb.bt.down,hearts:__bb.bt.hearts,mode:__bb.mode})'); console.log('knockdown', JSON.stringify(st));
+      if (!(st.down > 0 && st.hearts === 5)) throw new Error('knockdown recovery failed');
+    }
+    console.log(label, 'save', await js('localStorage.getItem("buribot.save")'));
+  }
 } catch (e) { console.log('FAIL', e.message); process.exitCode = 1; }
 console.log('errors:', errors);
 ws.close(); chrome.kill(); server.kill();

@@ -88,3 +88,25 @@ h2 { font-size: clamp(30px, 6vmin, 52px); margin-top: 60px; }
   #map { gap: 1.5vh; }
   #levels { gap: 12px; }
 }
+
+/* 쉬움 / 어려움 */
+#modes { display: flex; gap: 14px; }
+#modes button { min-height: 72px; opacity: .65; }
+#modes button.on { opacity: 1; background: #ffe866; box-shadow: 0 6px 0 #c26a00; outline: 5px solid #fff; }
+body.hard #map { background: linear-gradient(#ff8a5c, #7a2a86); }
+
+/* 어려움 보스전 조작 버튼 */
+#pad { position: fixed; left: 50%; translate: -50% 0; bottom: max(12px, env(safe-area-inset-bottom)); width: min(100% - 16px, 640px);
+  display: flex; gap: 8px; z-index: 9; touch-action: none; }
+#pad button { flex: 1; height: 96px; border-radius: 24px; font-size: 38px; line-height: 1.1; background: #fff; box-shadow: 0 7px 0 #0005; touch-action: none; }
+#pad button small { display: block; font-size: 16px; }
+#pad [data-pad=punch] { flex: 1.5; background: linear-gradient(#ffe866, #ffab1a); }
+#pad [data-pad=shield] { background: #bfefff; }
+body.hard #special { bottom: auto; top: 45%; }
+#gauge b { white-space: nowrap; }
+body.hard #levels .thumb { height: min(19vh, 170px); }
+#levels .thumb { height: min(19vh, 170px); }
+@media (max-aspect-ratio: 3/4) {
+  #map h2 { margin-top: 36px; }
+  #levels .thumb, body.hard #levels .thumb { height: min(11vh, 100px); }
+}
