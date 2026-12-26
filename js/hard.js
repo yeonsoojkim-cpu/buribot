@@ -5,7 +5,7 @@
   window.HARD = {
     starGoal: [18, 21, 24, 27, 30],
     speed: 1.25,
-    bossHp: [90, 110, 130, 150, 180],
+    bossHp: [45, 55, 65, 75, 90],
   };
   const FLOORS = [0.66, 0.33, 0.08];   // 이 체력에서 보스 방패: 필살기로만 깨진다
   const HEARTS = 5;
@@ -27,7 +27,7 @@
       b = {
         hard: true, i, max, hp: max, floor: 0, shield: false, power: 0, quiz: false, won: false, end: 0, shots: [], hurt: -9, punch: -9,
         t: 0, lane: 1, x: 1, hearts: HEARTS, invul: 0, guard: 0, guardCool: 0, cool: 0,
-        boss: 1, bx: 1, move: 2, atk: 2.8, attacks: [], dodges: 0, dizzy: 0, down: 0,
+        boss: 1, bx: 1, move: 3, atk: 3.8, attacks: [], dodges: 0, dizzy: 0, down: 0,
       };
       return b;
     }
@@ -86,7 +86,7 @@
       else if (k === 'right') b.lane = Math.min(2, b.lane + 1);
       else if (k === 'shield') {
         if (b.guardCool > 0) return;
-        b.guard = 0.8; b.guardCool = 1.3; S.sfx('boost');
+        b.guard = 1.2; b.guardCool = 1.6; S.sfx('boost');
       } else if (k === 'punch') {
         if (b.cool > 0) return;
         b.cool = 0.22; b.punch = b.t; S.sfx('punch');
@@ -98,12 +98,12 @@
     function attack() {
       const angry = b.floor >= 2;
       if (Math.random() < 0.3) {
-        b.attacks.push({ wave: true, warn: 1.1, t: 0 });
+        b.attacks.push({ wave: true, warn: 1.8, t: 0 });
         S.speak('방패!');
       } else {
         const lanes = [b.lane];
         if (angry || (b.i >= 2 && Math.random() < 0.4)) lanes.push((b.lane + 1 + ((Math.random() * 2) | 0)) % 3);   // 한 칸은 항상 안전
-        b.attacks.push({ lanes, warn: 1.05 - b.i * 0.05, t: 0, what: DROPS[(Math.random() * 3) | 0] });
+        b.attacks.push({ lanes, warn: 1.7 - b.i * 0.08, t: 0, what: DROPS[(Math.random() * 3) | 0] });
         S.sfx('wrong');
       }
     }
@@ -141,12 +141,12 @@
         b.move -= dt;
         if (b.move <= 0) {
           b.boss = (b.boss + 1 + ((Math.random() * 2) | 0)) % 3;
-          b.move = Math.max(1.2, 2.8 - b.i * 0.25 - b.floor * 0.3);
+          b.move = Math.max(2.2, 4 - b.i * 0.25 - b.floor * 0.3);
         }
-        b.bx += (b.boss - b.bx) * Math.min(1, dt * (3 + b.floor));
+        b.bx += (b.boss - b.bx) * Math.min(1, dt * (2 + b.floor * 0.5));
         if (!b.down) {
           b.atk -= dt;
-          if (b.atk <= 0) { attack(); b.atk = Math.max(1.25, 2.4 - b.i * 0.18 - b.floor * 0.2); }
+          if (b.atk <= 0) { attack(); b.atk = Math.max(2.6, 3.8 - b.i * 0.2 - b.floor * 0.2); }
         }
       }
 
